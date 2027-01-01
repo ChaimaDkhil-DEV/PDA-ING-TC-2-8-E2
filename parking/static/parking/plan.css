@@ -1,0 +1,67 @@
+:root {
+  --bleu: #132c4c; --or: #f0c349; --encre: #16243a; --fond: #e9edf3;
+  --asphalte: #262d37; --allee: #343d49;
+  --libre: #1f8a4c; --occupee: #c9302c; --inconnu: #ffd54f; --hs: #6b7480;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--encre); background: var(--fond); }
+
+header { background: var(--bleu); color: #fff; border-bottom: 3px solid var(--or); }
+.bandeau { display: flex; align-items: center; gap: .75rem; max-width: 1000px; margin: 0 auto; padding: .7rem 1rem; }
+h1 { margin: 0; flex: 1; font-size: 1.2rem; font-weight: 650; line-height: 1.2; }
+.direct { display: flex; align-items: center; gap: .45rem; font-size: .9rem; white-space: nowrap; }
+.direct::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: #4ade80; animation: battement 2s infinite; }
+
+main { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+.icones { position: absolute; width: 0; height: 0; }
+
+/* Niveaux et légende restent visibles quand on fait défiler un grand plan. */
+.barre { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1.5rem; padding-bottom: .8rem; background: var(--fond); }
+.niveaux { display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; border-radius: 10px; background: #d3dae4; }
+.niveaux a { padding: .55rem 1rem; border-radius: 7px; color: var(--encre); text-decoration: none; }
+.niveaux a:hover { background: #e4e9f0; }
+.niveaux a[aria-current] { background: #fff; font-weight: 650; box-shadow: 0 1px 3px #16243a40; }
+.niveaux a:focus-visible { outline: 3px solid var(--bleu); outline-offset: 1px; }
+
+.legende { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: 0; padding: 0; list-style: none; font-size: .95rem; }
+.legende li { display: flex; align-items: center; gap: .45rem; }
+.pastille { width: 1.5rem; height: 1.9rem; padding: .15rem; border-radius: 5px; color: #fff; }
+.pastille svg { display: block; width: 100%; height: 100%; }
+.pastille[data-etat=LIBRE] { background: var(--libre); }
+.pastille[data-etat=OCCUPEE] { background: var(--occupee); }
+.pastille[data-etat=INCONNU] { background: var(--inconnu); color: var(--encre); }
+.pastille[data-etat=HORS_SERVICE] { background: var(--hs); }
+
+.alerte { margin: 0 0 .8rem; padding: .7rem 1rem; border-radius: 8px; background: #ffe6b3; color: #4d3200; }
+.vide { padding: 3rem 1rem; text-align: center; }
+
+.cadre { overflow-x: auto; border-radius: 14px; background: var(--asphalte); box-shadow: 0 6px 20px #16243a33; }
+/* Tout le plan tient à l'écran, mais jamais sous 65 % : les codes deviendraient illisibles. */
+#plan {
+  display: block; width: 100%; height: auto;
+  max-height: calc(100dvh - 165px);
+  min-width: calc(var(--largeur) * .65px); min-height: calc(var(--hauteur) * .65px);
+}
+#plan text { text-anchor: middle; font-family: inherit; }
+.allee { stroke: var(--allee); stroke-width: 56; stroke-linecap: round; }
+.sens { fill: none; stroke: none; marker-mid: url(#fleche); }
+.entree rect { fill: var(--or); }
+.entree text { fill: var(--encre); font-size: 14px; font-weight: 700; }
+
+.place { color: #fff; }
+.place .sol { transition: fill .25s; }
+.place .code { fill: currentColor; font-size: 16px; font-weight: 700; }
+.place .type-fond { fill: #1d4ed8; stroke: #fff; stroke-width: 1; }
+.place .type { fill: #fff; font-size: 10.5px; font-weight: 700; }
+.place[data-etat=LIBRE] .sol { fill: var(--libre); }
+.place[data-etat=OCCUPEE] .sol { fill: var(--occupee); }
+.place[data-etat=INCONNU] { color: var(--encre); }
+.place[data-etat=INCONNU] .sol { fill: var(--inconnu); }
+.place[data-etat=HORS_SERVICE] .sol { fill: var(--hs); }
+.place.change .sol { animation: changement 1.2s ease-out; }
+
+@keyframes changement { from { stroke: #fff; stroke-width: 7; } to { stroke: #fff0; stroke-width: 0; } }
+@keyframes battement { 50% { opacity: .35; } }
+@media (max-width: 480px) { main { padding: .75rem; } .legende { gap: .4rem .9rem; } }
+@media (prefers-reduced-motion: reduce) { .direct::before, .place.change .sol { animation: none; } .place .sol { transition: none; } }

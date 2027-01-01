@@ -1,0 +1,102 @@
+{% load static l10n %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132c4c">
+  <title>Plan du parking</title>
+  <link rel="icon" href="{% static 'parking/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'parking/plan.css' %}">
+</head>
+<body>
+<header>
+  <div class="bandeau">
+    <img src="{% static 'parking/favicon.svg' %}" alt="" width="36" height="36">
+    <h1>{% if niveau %}{{ parking.nom }}{% else %}Parking intelligent{% endif %}</h1>
+    {% if niveau %}<span id="direct" class="direct" hidden>En direct</span>{% endif %}
+  </div>
+</header>
+<main>
+{% if not niveau %}
+  <p class="vide">Aucun plan de parking n'est disponible pour le moment.</p>
+{% else %}
+  {# Icônes des états : elles doublent la couleur pour une personne daltonienne. #}
+  <svg class="icones" aria-hidden="true">
+    <symbol id="icone-LIBRE" viewBox="0 0 26 42">
+      <path d="M5 22 L11 28 L21 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icone-OCCUPEE" viewBox="0 0 26 42">
+      <path d="M2 12 h3 M21 12 h3" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <rect x="4" y="1" width="18" height="40" rx="6" fill="#fff"/>
+      <path d="M6.500 13 Q13 9 19.500 13 L18 18 H8 Z M8 31 H18 L19 35 Q13 38 7 35 Z" fill="#7f1717"/>
+      <path d="M6.500 16 L7.500 19 V30 L6.500 32 Z M19.500 16 L18.500 19 V30 L19.500 32 Z" fill="#7f1717"/>
+    </symbol>
+    <symbol id="icone-INCONNU" viewBox="0 0 26 42">
+      <path d="M7 16 a6 6 0 1 1 8.500 5.500 q-2.500 1.200 -2.500 4.500" fill="none" stroke="currentColor" stroke-width="3.800" stroke-linecap="round"/>
+      <circle cx="13" cy="32.500" r="2.400" fill="currentColor"/>
+    </symbol>
+    <symbol id="icone-HORS_SERVICE" viewBox="0 0 26 42">
+      <circle cx="13" cy="21" r="9" fill="none" stroke="currentColor" stroke-width="3.500"/>
+      <path d="M7 27 L19 15" stroke="currentColor" stroke-width="3.500"/>
+    </symbol>
+  </svg>
+
+  <div class="barre">
+    <nav class="niveaux" aria-label="Choix du niveau">
+      {% for n in niveaux %}
+      <a href="?niveau={{ n.numero|unlocalize }}"{% if n.pk == niveau.pk %} aria-current="page"{% endif %}>{{ n.libelle }}</a>
+      {% endfor %}
+    </nav>
+    <ul class="legende" aria-label="Légende">
+      {% for l in legende %}
+      <li><span class="pastille" data-etat="{{ l.etat }}"><svg aria-hidden="true"><use href="#icone-{{ l.etat }}"/></svg></span>{{ l.libelle }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <p id="alerte" class="alerte" role="status" hidden>Connexion perdue : les états affichés ne sont peut-être plus à jour.</p>
+
+  <div class="cadre">
+    {% localize off %}
+    <svg id="plan" viewBox="{{ cadre.x }} {{ cadre.y }} {{ cadre.largeur }} {{ cadre.hauteur }}"
+         style="--largeur: {{ cadre.largeur }}; --hauteur: {{ cadre.hauteur }}" role="group" aria-label="Plan : {{ niveau.libelle }}"
+         data-url="{% url 'parking:etat_places' niveau.pk %}">
+      <defs>
+        <marker id="fleche" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="13" markerHeight="13"
+                markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M2.500 1 L7.500 5 L2.500 9" fill="none" stroke="#f0c349" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <g aria-hidden="true">
+        {% for a in allees %}<line class="allee" x1="{{ a.x1 }}" y1="{{ a.y1 }}" x2="{{ a.x2 }}" y2="{{ a.y2 }}"/>
+        {% endfor %}
+        {% for a in allees %}{% if a.sens_unique %}<polyline class="sens" points="{{ a.x1 }},{{ a.y1 }} {{ a.xm }},{{ a.ym }} {{ a.x2 }},{{ a.y2 }}"/>
+        {% endif %}{% endfor %}
+      </g>
+      {% for e in entrees %}
+      <g class="entree" transform="translate({{ e.x }} {{ e.y }})">
+        <rect x="-32" y="-21" width="64" height="42" rx="8"/>
+        <text y="-3">Entrée</text><text y="14">{{ e.code }}</text>
+      </g>
+      {% endfor %}
+      {% for p in places %}
+      <g class="place" role="img" data-id="{{ p.id }}" data-etat="{{ p.etat }}"
+         data-nom="Place {{ p.code }}{% if p.type != 'STANDARD' %} ({{ p.type_libelle }}){% endif %}"
+         aria-label="Place {{ p.code }}{% if p.type != 'STANDARD' %} ({{ p.type_libelle }}){% endif %} : {{ p.libelle }}"
+         transform="translate({{ p.x }} {{ p.y }}) translate(-{% widthratio largeur_place 2 1 %} -{% widthratio hauteur_place 2 1 %})">
+        <rect class="sol" y="2" width="{{ largeur_place }}" height="76" rx="6"/>
+        <text class="code" x="26" y="18">{{ p.code }}</text>
+        <use class="icone" href="#icone-{{ p.etat }}" x="13" y="22" width="26" height="40"/>
+        {% if p.type != 'STANDARD' %}<rect class="type-fond" x="6" y="63" width="40" height="13" rx="6.5"/>
+        <text class="type" x="26" y="73">{% if p.type == 'PMR' %}PMR{% else %}ÉLEC.{% endif %}</text>{% endif %}
+      </g>
+      {% endfor %}
+    </svg>
+    {% endlocalize %}
+  </div>
+  {{ config|json_script:"config-plan" }}
+  <script src="{% static 'parking/plan.js' %}" defer></script>
+{% endif %}
+</main>
+</body>
+</html>
