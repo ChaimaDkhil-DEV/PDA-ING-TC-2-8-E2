@@ -1,0 +1,58 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Console du simulateur - Parking intelligent</title>
+  <link rel="icon" href="{% static 'parking/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'parking/console.css' %}">
+</head>
+<body>
+<header>
+  <h1>Console du simulateur</h1>
+  <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}
+    <a href="{% url 'parking:plan' %}">Voir le plan</a> <span>{{ user.username }}</span> <button class="lien">Se déconnecter</button>
+  </form>
+</header>
+<main>
+{% if not parking %}
+  <p class="avis erreur">Aucun parking. Lancez la commande <code>python manage.py charger_plan_demo</code>.</p>
+{% else %}
+  <section class="commandes">
+    <p class="statut"><span id="statut" class="badge">Chargement...</span> <span id="compteurs"></span></p>
+    <form id="commande" action="{% url 'parking:console_commande' %}" data-etat="{% url 'parking:console_etat' %}">
+      {% csrf_token %}
+      <label>Arrivées par minute
+        <input type="number" name="debit_arrivees" value="30" min="0" max="{{ debit_max }}" required></label>
+      <label>Départs par minute
+        <input type="number" name="debit_departs" value="15" min="0" max="{{ debit_max }}" required></label>
+      <div class="boutons">
+        <button name="action" value="DEMARRER" class="demarrer">Démarrer</button>
+        <button name="action" value="ARRETER" class="arreter" formnovalidate>Arrêter</button>
+        <button name="action" value="REINITIALISER" class="reinitialiser" formnovalidate>Réinitialiser</button>
+      </div>
+    </form>
+    <p id="avis" class="avis" role="status" hidden></p>
+  </section>
+
+  <section class="totaux">
+    <div class="LIBRE"><strong id="t-LIBRE">-</strong> libres</div>
+    <div class="OCCUPEE"><strong id="t-OCCUPEE">-</strong> occupées</div>
+    <div class="INCONNU"><strong id="t-INCONNU">-</strong> capteurs inconnus</div>
+  </section>
+
+  <div class="colonnes">
+    <section>
+      <h2>Places : {{ parking.nom }}</h2>
+      <div id="places"></div>
+    </section>
+    <section>
+      <h2>Derniers événements</h2>
+      <ol id="evenements"></ol>
+    </section>
+  </div>
+{% endif %}
+</main>
+<script src="{% static 'parking/console.js' %}" defer></script>
+</body>
+</html>
