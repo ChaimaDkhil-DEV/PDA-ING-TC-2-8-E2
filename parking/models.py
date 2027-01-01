@@ -1,8 +1,7 @@
 """Modèles du plan (dossier de conception, figure 2).
 
-Seules les tables utiles à l'affichage du plan (US3) sont présentes. Carte,
-capteur, evenement, stationnement, guidage, compte et journal viendront avec
-leurs stories.
+Seules les tables utiles à l'affichage du plan (US3) et au simulateur (US2) sont
+présentes. Les autres viendront avec leurs stories.
 """
 from django.db import models
 from django.db.models import F, Q
@@ -119,6 +118,9 @@ class Place(models.Model):
     hors_service = models.BooleanField(default=False)
     etat = models.CharField(max_length=10, choices=Etat.choices, default=Etat.INCONNU)
     dernier_signal = models.DateTimeField(null=True, blank=True)
+    carte = models.CharField(
+        max_length=30, default='SIM-01', help_text='Carte qui surveille la place (US2)'
+    )
 
     class Meta:
         db_table = 'place'
@@ -138,3 +140,23 @@ class Place(models.Model):
         self.etat = etat
         self.dernier_signal = timezone.now()
         self.save(update_fields=['etat', 'dernier_signal'])
+
+
+class Stationnement(models.Model):
+    """Un séjour sur une place. Sans date de fin, la voiture est encore là (US2)."""
+
+    place = models.ForeignKey(Place, on_delete=models.CASCADE, related_name='stationnements')
+    debut = models.DateTimeField()
+    fin = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'stationnement'
+        ordering = ['-debut']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['place'], condition=Q(fin__isnull=True), name='un_seul_sejour_ouvert'
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.place} depuis {self.debut:%d/%m %H:%M}'

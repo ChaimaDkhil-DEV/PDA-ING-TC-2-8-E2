@@ -1,0 +1,34 @@
+:root { --marine:#142C4C; --or:#D9A520; --texte:#2D3B58; --fond:#EEF2F8; --vert:#2B7A42; --rouge:#B03A2B; --gris:#5E6A84; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:system-ui,"Segoe UI",sans-serif; color:var(--texte); background:var(--fond); }
+header { background:var(--marine); color:#fff; border-bottom:4px solid var(--or); padding:.8rem 1.2rem;
+         display:flex; flex-wrap:wrap; gap:.5rem; justify-content:space-between; align-items:center; }
+h1 { font-size:1.3rem; margin:0; } h2 { font-size:1.05rem; margin:0 0 .8rem; color:var(--marine); }
+main { max-width:1050px; margin:1.2rem auto; padding:0 1rem; display:grid; gap:1rem; }
+section { background:#fff; border-radius:10px; padding:1rem 1.2rem; }
+.statut { margin:0 0 1rem; }
+.badge { display:inline-block; padding:.25rem .8rem; border-radius:99px; background:var(--gris); color:#fff; font-weight:600; }
+.badge.marche { background:var(--vert); } .badge.arret { background:var(--marine); } .badge.hors-ligne { background:var(--rouge); }
+#commande { display:flex; flex-wrap:wrap; gap:1rem; align-items:end; }
+label { display:grid; gap:.3rem; font-size:.95rem; }
+input[type=number] { width:9rem; padding:.5rem; font-size:1rem; border:1px solid var(--gris); border-radius:6px; }
+.boutons { display:flex; flex-wrap:wrap; gap:.5rem; }
+button { border:0; border-radius:6px; padding:.6rem 1.1rem; font-size:1rem; font-weight:600; color:#fff; cursor:pointer; }
+button:disabled { opacity:.5; cursor:wait; }
+button:focus-visible, input:focus-visible { outline:3px solid var(--or); outline-offset:2px; }
+.demarrer { background:var(--vert); } .arreter { background:var(--rouge); } .reinitialiser { background:var(--marine); }
+header a { color:#fff; margin-right:.6rem; }
+.lien { background:none; text-decoration:underline; padding:.2rem; font-weight:400; }
+.avis { margin:1rem 0 0; padding:.6rem .9rem; border-radius:6px; background:#E3F2E6; color:#1E5A30; }
+.avis.erreur { background:#FBE6E2; color:#8A2A1D; }
+.totaux { display:grid; grid-template-columns:repeat(3,1fr); gap:.8rem; text-align:center; }
+.totaux div { border-radius:8px; padding:.6rem; } .totaux strong { display:block; font-size:1.7rem; }
+.LIBRE { background:#DDF0E1; color:#1E5A30; } .OCCUPEE { background:#F8DAD5; color:#8A2A1D; }
+.INCONNU { background:#E4E7ED; color:#3F4A61; } .HORS_SERVICE { background:#3F4A61; color:#fff; }
+.colonnes { display:grid; grid-template-columns:2fr 1fr; gap:1rem; align-items:start; }
+.niveau { display:grid; grid-template-columns:repeat(5,1fr); gap:.5rem; margin-bottom:1rem; }
+.niveau h3 { grid-column:1/-1; margin:0; font-size:.95rem; }
+.place { border-radius:6px; padding:.5rem .2rem; text-align:center; font-size:.85rem; }
+.place b { display:block; font-size:1rem; }
+#evenements { list-style:none; margin:0; padding:0; } #evenements li { padding:.35rem 0; border-bottom:1px solid var(--fond); }
+@media (max-width:700px) { .colonnes { grid-template-columns:1fr; } .totaux { font-size:.85rem; } }
