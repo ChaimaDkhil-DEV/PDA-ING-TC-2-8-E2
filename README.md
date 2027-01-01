@@ -3,6 +3,7 @@
 Application Django du projet PDA (ING TC-2-8, équipe E2).
 Contenu actuel :
 
+- **US1**, import du plan (niveaux, places, allées, entrées, sens de circulation) sous forme de graphe ;
 - **US3**, plan en temps réel avec l'état de chaque place (écran E1) ;
 - **US2**, simulateur de capteurs : arrivées et départs (écran E5).
 
@@ -15,6 +16,16 @@ Contenu actuel :
     .\.venv\Scripts\python manage.py createsuperuser
 
 Pour la US2, installer aussi le broker MQTT Mosquitto : https://mosquitto.org/download/
+
+## Démonstration de la US1
+
+1. Ouvrir http://127.0.0.1:8000/importer/ avec le compte créé par `createsuperuser`.
+2. Importer `exemples/plan_exemple.json` : il est vérifié, puis remplace le plan actif.
+3. Ouvrir http://127.0.0.1:8000/ : le nouveau plan est affiché, places en « État inconnu »
+   jusqu'au premier signal des capteurs.
+
+Le graphe est orienté : un arc `source` -> `cible` donne le sens de circulation. Une allée à
+double sens s'écrit avec deux arcs opposés. Un arc relie deux nœuds du même niveau.
 
 ## Démonstration de la US3
 
@@ -60,9 +71,8 @@ Après un nouveau plan, relancer `simuler_capteurs`, qui lit la liste des places
 
 ## Raccordement aux autres stories
 
-- **US1 (import)** : remplir les tables `parking`, `niveau`, `zone`, `noeud`, `arc`, `place`
-  et activer le parking. Une place mesure 52 x 80 dans l'unité de `x`, `y` : espacer
-  les places voisines d'au moins 60. Remplace `charger_plan_demo`.
+- **US1 (import)** : faite. Une place mesure 52 x 80 dans l'unité de `x`, `y` : les centres
+  de deux places sont espacés d'au moins 60 en `x` ou 80 en `y`.
 - **US2 (capteurs)** : faite. Une vraie carte publie sur `parking/<code>/places/<place>/etat`,
   et le champ `carte` de la place doit contenir son nom. Le code d'une place doit être
   unique dans tout le parking, pas seulement dans son niveau.

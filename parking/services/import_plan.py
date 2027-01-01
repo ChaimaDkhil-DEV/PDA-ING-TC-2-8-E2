@@ -1,6 +1,5 @@
-
 import json
-from math import hypot
+from math import isfinite
 
 from django.db import transaction
 from django.core.exceptions import ValidationError
@@ -10,85 +9,120 @@ from parking.models import (
 )
 
 
-LARGEUR_PLACE = 52
-LONGUEUR_PLACE = 80
-ESPACEMENT_MIN = 60
+# Une place mesure 52 x 80 : distance minimale entre les centres de deux places.
+ECART_MIN_X = 60
+ECART_MIN_Y = 80
+
+
+def _verifier_champs(objet, champs, nom):
+    if not isinstance(objet, dict):
+        raise ValidationError(f"{nom} : un objet JSON est attendu.")
+    for champ in champs:
+        if objet.get(champ) in (None, ""):
+            raise ValidationError(f"{nom} : champ obligatoire manquant : {champ}")
+
+
+def _liste(objet, champ, nom):
+    valeur = objet.get(champ, [])
+    if not isinstance(valeur, list):
+        raise ValidationError(f"{nom} : « {champ} » doit être une liste.")
+    return valeur
+
+
+def _verifier_nombre(valeur, nom):
+    if (
+        isinstance(valeur, bool)
+        or not isinstance(valeur, (int, float))
+        or not isfinite(valeur)
+    ):
+        raise ValidationError(f"{nom} : nombre invalide.")
+
+
+def _verifier_noeud(noeud, nom, codes):
+    """Un nœud du graphe : entrée, allée ou place."""
+    _verifier_champs(noeud, ("code", "x", "y"), nom)
+    code = noeud["code"]
+    if not isinstance(code, str):
+        raise ValidationError(f"{nom} : le code doit être un texte.")
+    _verifier_nombre(noeud["x"], f"{code}, x")
+    _verifier_nombre(noeud["y"], f"{code}, y")
+    if code in codes:
+        raise ValidationError(f"Code déjà utilisé : {code}")
+    codes.add(code)
+
+
+def _verifier_espacement(places):
+    for i, p1 in enumerate(places):
+        for p2 in places[i + 1:]:
+            if (
+                abs(p1["x"] - p2["x"]) < ECART_MIN_X
+                and abs(p1["y"] - p2["y"]) < ECART_MIN_Y
+            ):
+                raise ValidationError(
+                    f"Espacement insuffisant entre {p1['code']} et {p2['code']}."
+                )
+
+
+def _verifier_arcs(arcs, codes, nom):
+    """Les arcs sont orientés : source vers cible donne le sens de circulation."""
+    vus = set()
+    for arc in arcs:
+        _verifier_champs(arc, ("source", "cible", "longueur_m"), f"{nom}, arc")
+        source, cible = arc["source"], arc["cible"]
+        for code in (source, cible):
+            if not isinstance(code, str) or code not in codes:
+                raise ValidationError(f"{nom}, arc : nœud inconnu : {code}")
+        if source == cible:
+            raise ValidationError(f"{nom} : un arc relie {source} à lui-même.")
+        if (source, cible) in vus:
+            raise ValidationError(f"{nom} : arc en double : {source} -> {cible}")
+        vus.add((source, cible))
+        _verifier_nombre(arc["longueur_m"], f"Arc {source} -> {cible}")
+        if arc["longueur_m"] <= 0:
+            raise ValidationError("La longueur d'un arc doit être positive.")
 
 
 def valider_plan(data):
-    """Vérifie la structure et les contraintes du plan."""
-
-    if not isinstance(data, dict):
-        raise ValidationError("Le fichier doit contenir un objet JSON.")
-
-    for field in ("code", "nom", "niveaux"):
-        if field not in data:
-            raise ValidationError(f"Champ obligatoire manquant : {field}")
-
-    if not data["niveaux"]:
+    """Vérifie tout le plan avant d'écrire en base."""
+    _verifier_champs(data, ("code", "nom", "niveaux"), "Parking")
+    niveaux = _liste(data, "niveaux", "Parking")
+    if not niveaux:
         raise ValidationError("Le parking doit avoir au moins un niveau.")
 
-    codes_places = set()
+    numeros = set()
+    codes_places = set()  # uniques dans tout le parking (topics MQTT de la US2)
+    for niveau in niveaux:
+        _verifier_champs(niveau, ("numero", "zones"), "Niveau")
+        numero = niveau["numero"]
+        if isinstance(numero, bool) or not isinstance(numero, int) or numero in numeros:
+            raise ValidationError(f"Numéro de niveau invalide ou en double : {numero}")
+        numeros.add(numero)
+        nom = f"Niveau {numero}"
 
-    for niveau in data["niveaux"]:
-
-        if "numero" not in niveau or "zones" not in niveau:
-            raise ValidationError("Niveau incomplet.")
-
-        for zone in niveau["zones"]:
-
-            for place in zone.get("places", []):
-
-                code = place.get("code")
-
-                if not code:
-                    raise ValidationError("Une place ne possède pas de code.")
-
-                if code in codes_places:
+        codes, types, places, arcs = set(), set(), [], []
+        for zone in _liste(niveau, "zones", nom):
+            _verifier_champs(zone, ("nom",), f"{nom}, zone")
+            for noeud in _liste(zone, "noeuds", nom):
+                _verifier_noeud(noeud, f"{nom}, nœud", codes)
+                if noeud.get("type") not in (Noeud.Type.ENTREE, Noeud.Type.ALLEE):
                     raise ValidationError(
-                        f"Code de place déjà utilisé : {code}"
+                        f"{noeud['code']} : le type doit être ENTREE ou ALLEE."
                     )
-
-                codes_places.add(code)
-
-                if "x" not in place or "y" not in place:
-                    raise ValidationError(
-                        f"Coordonnées manquantes pour {code}"
-                    )
-
+                types.add(noeud["type"])
+            for place in _liste(zone, "places", nom):
+                _verifier_noeud(place, f"{nom}, place", codes)
+                if place["code"] in codes_places:
+                    raise ValidationError(f"Code de place déjà utilisé : {place['code']}")
+                codes_places.add(place["code"])
                 if place.get("type_place", "STANDARD") not in Place.TypePlace.values:
-                    raise ValidationError(
-                        f"Type de place invalide : {code}"
-                    )
+                    raise ValidationError(f"Type de place invalide : {place['code']}")
+                places.append(place)
+            arcs += _liste(zone, "arcs", nom)
 
-    # Vérification de l'espacement entre places d'un même niveau.
-    for niveau in data["niveaux"]:
-
-        all_places = [
-            p
-            for zone in niveau["zones"]
-            for p in zone.get("places", [])
-        ]
-
-        for i, p1 in enumerate(all_places):
-            for p2 in all_places[i + 1:]:
-
-                dx = abs(float(p1["x"]) - float(p2["x"]))
-                dy = abs(float(p1["y"]) - float(p2["y"]))
-
-                # Rectangles de 52 x 80.
-                # Les rectangles doivent être séparés
-                # d'au moins 60 unités sur un axe.
-                gap_x = dx - LARGEUR_PLACE
-                gap_y = dy - LONGUEUR_PLACE
-
-                if max(gap_x, gap_y) < ESPACEMENT_MIN:
-                    raise ValidationError(
-                        f"Espacement insuffisant entre "
-                        f"{p1['code']} et {p2['code']}."
-                    )
-
-    return True
+        if Noeud.Type.ENTREE not in types:
+            raise ValidationError(f"{nom} : il faut au moins une entrée.")
+        _verifier_espacement(places)
+        _verifier_arcs(arcs, codes, nom)
 
 
 @transaction.atomic
@@ -106,12 +140,6 @@ def importer_plan(data):
 
     if Parking.objects.filter(code=code).exists():
         raise ValidationError("Ce code de parking existe déjà.")
-
-    if Parking.objects.filter(actif=True).exists():
-        raise ValidationError(
-            "Un autre parking est déjà actif. "
-            "Désactivez-le avant l'importation."
-        )
 
     parking = Parking.objects.create(
         code=code,
@@ -234,6 +262,8 @@ def importer_plan(data):
                 )
 
     # 3. Activation après importation réussie
+    # (un seul parking actif : le nouveau plan remplace l'ancien)
+    Parking.objects.filter(actif=True).update(actif=False)
     parking.actif = True
     parking.save(update_fields=["actif"])
 
@@ -245,7 +275,7 @@ def importer_fichier_json(fichier):
 
     try:
         data = json.load(fichier)
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
         raise ValidationError("Le fichier JSON est invalide.")
 
     return importer_plan(data)
