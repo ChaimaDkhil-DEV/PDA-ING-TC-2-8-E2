@@ -64,6 +64,7 @@ if (formulaire) {
     boutons.forEach((b) => (b.disabled = true));
     try {
       const reponse = await fetch(formulaire.getAttribute("action"), { method: "POST", body: donnees });
+      if (reponse.redirected) return location.reload(); // session expirée
       const resultat = await reponse.json();
       afficherAvis(resultat.message || resultat.erreur, !reponse.ok);
     } catch {

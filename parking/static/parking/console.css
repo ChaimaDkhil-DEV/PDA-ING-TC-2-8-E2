@@ -17,8 +17,6 @@ button { border:0; border-radius:6px; padding:.6rem 1.1rem; font-size:1rem; font
 button:disabled { opacity:.5; cursor:wait; }
 button:focus-visible, input:focus-visible { outline:3px solid var(--or); outline-offset:2px; }
 .demarrer { background:var(--vert); } .arreter { background:var(--rouge); } .reinitialiser { background:var(--marine); }
-header a { color:#fff; margin-right:.6rem; }
-.lien { background:none; text-decoration:underline; padding:.2rem; font-weight:400; }
 .avis { margin:1rem 0 0; padding:.6rem .9rem; border-radius:6px; background:#E3F2E6; color:#1E5A30; }
 .avis.erreur { background:#FBE6E2; color:#8A2A1D; }
 .totaux { display:grid; grid-template-columns:repeat(3,1fr); gap:.8rem; text-align:center; }

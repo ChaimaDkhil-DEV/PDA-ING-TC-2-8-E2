@@ -1,0 +1,20 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titre %}{% endblock %} - Parking intelligent</title>
+    <link rel="icon" href="{% static 'parking/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'parking/compte.css' %}">
+    <link rel="stylesheet" href="{% static 'parking/formulaire.css' %}">
+</head>
+
+<body>
+
+<div class="container">
+    {% include 'parking/_compte.html' %}
+    {% block contenu %}{% endblock %}
+</div>
+
+</body>
+</html>

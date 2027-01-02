@@ -12,8 +12,6 @@ LARGEUR_PLACE = 52
 HAUTEUR_PLACE = 80
 MARGE = 42
 
-LIBELLES = {**dict(Place.Etat.choices), Place.HORS_SERVICE: 'Hors service'}
-
 
 def _allees(niveau):
     """Tronçons à dessiner. Deux arcs opposés forment une seule allée à double sens."""
@@ -70,7 +68,7 @@ def plan(request):
             'type': n.place.type_place,
             'type_libelle': n.place.get_type_place_display(),
             'etat': n.place.etat_affiche,
-            'libelle': LIBELLES[n.place.etat_affiche],
+            'libelle': Place.LIBELLES[n.place.etat_affiche],
         }
         for n in noeuds if n.type == Noeud.Type.PLACE and hasattr(n, 'place')
     ]
@@ -84,10 +82,10 @@ def plan(request):
         'cadre': _cadre(noeuds),
         'largeur_place': LARGEUR_PLACE,
         'hauteur_place': HAUTEUR_PLACE,
-        'legende': [{'etat': e, 'libelle': LIBELLES[e]} for e in LIBELLES],
+        'legende': [{'etat': e, 'libelle': Place.LIBELLES[e]} for e in Place.LIBELLES],
         'config': {
             'intervalle_ms': settings.PLAN_INTERVALLE_MS,
-            'libelles': LIBELLES,
+            'libelles': Place.LIBELLES,
         },
     })
 

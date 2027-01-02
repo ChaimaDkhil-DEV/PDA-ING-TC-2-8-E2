@@ -1,56 +1,6 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Importation du parking</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f2f5f9;
-            padding: 50px;
-        }
-
-        .container {
-            max-width: 600px;
-            margin: auto;
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 3px 15px #ddd;
-        }
-
-        h2 {
-            color: #1e3a8a;
-        }
-
-        input, button {
-            margin-top: 20px;
-            padding: 12px;
-            width: 100%;
-        }
-
-        button {
-            background: #2563eb;
-            color: white;
-            border: none;
-            cursor: pointer;
-            border-radius: 6px;
-        }
-
-        .message {
-            padding: 10px;
-            margin-bottom: 10px;
-            background: #e0f2fe;
-            border-radius: 5px;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="container">
-
+{% extends 'parking/formulaire.html' %}
+{% block titre %}Importation du parking{% endblock %}
+{% block contenu %}
     <h2>Importer le plan du parking</h2>
 
     <p>
@@ -58,21 +8,18 @@
         les niveaux, zones, places et connexions.
     </p>
 
-    {% if messages %}
-        {% for message in messages %}
-            <div class="message">
-                {{ message }}
-            </div>
-        {% endfor %}
-    {% endif %}
+    {% for message in messages %}
+        <div class="message {{ message.tags }}" role="status">{{ message }}</div>
+    {% endfor %}
 
-    <form method="POST" enctype="multipart/form-data">
+    <form method="POST" enctype="multipart/form-data" class="principal">
 
         {% csrf_token %}
 
         <input
             type="file"
             name="fichier_plan"
+            aria-label="Fichier JSON du plan"
             accept=".json"
             required
         >
@@ -82,10 +29,4 @@
         </button>
 
     </form>
-
-    <p><a href="{% url 'parking:plan' %}">Voir le plan</a></p>
-
-</div>
-
-</body>
-</html>
+{% endblock %}

@@ -70,6 +70,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'parking.acces.droits',
             ],
         },
     },
@@ -141,14 +142,17 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Doit rester nettement sous 2 s, délai maximal fixé par le critère d'acceptation.
 PLAN_INTERVALLE_MS = 1000
 
+# Authentification (US4)
+LOGIN_URL = 'parking:connexion'
+
 # Simulateur de capteurs (US2)
-LOGIN_URL = 'admin:login'  # en attendant l'écran de connexion (US7)
 MQTT_HOTE = os.environ.get('MQTT_HOTE', 'localhost')
 MQTT_PORT = int(os.environ.get('MQTT_PORT', '1883'))
 MQTT_UTILISATEUR = os.environ.get('MQTT_UTILISATEUR', '')
 MQTT_MOT_DE_PASSE = os.environ.get('MQTT_MOT_DE_PASSE', '')
 CARTE_SIMULATEUR = 'SIM-01'  # places pilotées par le simulateur logiciel
 PERIODE_SIGNE_DE_VIE = 20  # secondes entre deux répétitions de l'état des places
+PERIODE_PLAN = 2  # secondes entre deux vérifications du plan actif par le simulateur
 PERIODE_STATUT = 2  # secondes entre deux statuts du simulateur
 DUREE_STATUT = 10  # sans statut pendant 10 s, le simulateur est « hors ligne »
 

@@ -7,6 +7,7 @@
   <title>Plan du parking</title>
   <link rel="icon" href="{% static 'parking/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'parking/plan.css' %}">
+  <link rel="stylesheet" href="{% static 'parking/compte.css' %}">
 </head>
 <body>
 <header>
@@ -14,6 +15,7 @@
     <img src="{% static 'parking/favicon.svg' %}" alt="" width="36" height="36">
     <h1>{% if niveau %}{{ parking.nom }}{% else %}Parking intelligent{% endif %}</h1>
     {% if niveau %}<span id="direct" class="direct" hidden>En direct</span>{% endif %}
+    {% include 'parking/_compte.html' %}
   </div>
 </header>
 <main>

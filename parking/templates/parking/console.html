@@ -6,17 +6,16 @@
   <title>Console du simulateur - Parking intelligent</title>
   <link rel="icon" href="{% static 'parking/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'parking/console.css' %}">
+  <link rel="stylesheet" href="{% static 'parking/compte.css' %}">
 </head>
 <body>
 <header>
   <h1>Console du simulateur</h1>
-  <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}
-    <a href="{% url 'parking:plan' %}">Voir le plan</a> <span>{{ user.username }}</span> <button class="lien">Se déconnecter</button>
-  </form>
+  {% include 'parking/_compte.html' %}
 </header>
 <main>
 {% if not parking %}
-  <p class="avis erreur">Aucun parking. Lancez la commande <code>python manage.py charger_plan_demo</code>.</p>
+  <p class="avis erreur">Aucun parking. <a href="{% url 'parking:importer_plan' %}">Importez un plan</a>.</p>
 {% else %}
   <section class="commandes">
     <p class="statut"><span id="statut" class="badge">Chargement...</span> <span id="compteurs"></span></p>

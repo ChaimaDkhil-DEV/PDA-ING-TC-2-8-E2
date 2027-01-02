@@ -1,0 +1,13 @@
+{# Liens de navigation selon le rôle, communs à tous les écrans. #}
+<nav class="compte" aria-label="Compte">
+  <a href="{% url 'parking:plan' %}">Plan</a>
+  {% if peut_importer %}<a href="{% url 'parking:importer_plan' %}">Importer un plan</a>{% endif %}
+  {% if peut_simuler %}<a href="{% url 'parking:console' %}">Simulateur</a>{% endif %}
+  {% if user.is_authenticated %}
+  <form method="post" action="{% url 'parking:deconnexion' %}">{% csrf_token %}
+    <span>{{ user.username }}</span> <button class="lien">Se déconnecter</button>
+  </form>
+  {% else %}
+  <a href="{% url 'parking:connexion' %}">Se connecter</a>
+  {% endif %}
+</nav>

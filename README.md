@@ -5,7 +5,8 @@ Contenu actuel :
 
 - **US1**, import du plan (niveaux, places, allées, entrées, sens de circulation) sous forme de graphe ;
 - **US3**, plan en temps réel avec l'état de chaque place (écran E1) ;
-- **US2**, simulateur de capteurs : arrivées et départs (écran E5).
+- **US2**, simulateur de capteurs : arrivées et départs (écran E5) ;
+- **US4**, connexion par identifiant et mot de passe, avec les droits de chaque rôle.
 
 ## Installation (Windows, PowerShell)
 
@@ -17,15 +18,32 @@ Contenu actuel :
 
 Pour la US2, installer aussi le broker MQTT Mosquitto : https://mosquitto.org/download/
 
+## Comptes et droits (US4)
+
+| Rôle | Compte | Plan | Import | Simulateur |
+|---|---|---|---|---|
+| Conducteur | aucun | oui | non | non |
+| Gestionnaire | membre du groupe `Gestionnaire` | oui | oui | non |
+| Administrateur | superutilisateur (`createsuperuser`) | oui | oui | oui |
+
+La connexion se fait sur http://127.0.0.1:8000/connexion/. Pour créer un gestionnaire,
+l'administrateur ouvre http://127.0.0.1:8000/admin/auth/user/add/, enregistre l'identifiant
+et le mot de passe, puis ajoute le groupe `Gestionnaire` (créé par `migrate`) dans la fiche.
+Ne pas cocher « Statut équipe » : il ouvre l'administration Django.
+
 ## Démonstration de la US1
 
-1. Ouvrir http://127.0.0.1:8000/importer/ avec le compte créé par `createsuperuser`.
+1. Ouvrir http://127.0.0.1:8000/importer/ avec un compte gestionnaire ou administrateur.
 2. Importer `exemples/plan_exemple.json` : il est vérifié, puis remplace le plan actif.
+   Pour une démonstration client, importer plutôt `exemples/plan_demo_client.json` :
+   « Parking Centre-Ville », 126 places sur 3 niveaux, dont 9 PMR et 7 électriques.
 3. Ouvrir http://127.0.0.1:8000/ : le nouveau plan est affiché, places en « État inconnu »
    jusqu'au premier signal des capteurs.
 
 Le graphe est orienté : un arc `source` -> `cible` donne le sens de circulation. Une allée à
 double sens s'écrit avec deux arcs opposés. Un arc relie deux nœuds du même niveau.
+Le plan est refusé si une place n'est pas atteignable depuis une entrée de son niveau.
+Les codes ne contiennent ni `/`, ni `+`, ni `#` : ils servent de noms de topics MQTT.
 
 ## Démonstration de la US3
 
@@ -51,7 +69,9 @@ Trois terminaux, à laisser ouverts :
 3. Ouvrir http://127.0.0.1:8000/ dans un autre onglet : le plan suit le simulateur.
 
 Ne pas utiliser `changer_etat --auto` en même temps : les deux modifient les mêmes places.
-Après un nouveau plan, relancer `simuler_capteurs`, qui lit la liste des places au démarrage.
+Après l'import d'un nouveau plan, `simuler_capteurs` passe seul aux nouvelles places (en 2 s
+environ), à l'arrêt : cliquer de nouveau sur **Démarrer**. Si une place est mise hors service
+à la main, relancer `simuler_capteurs`.
 
 | Critère de la US2 | Tests |
 |---|---|

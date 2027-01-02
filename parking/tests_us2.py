@@ -5,6 +5,7 @@ Ils n'ont pas besoin de broker MQTT : les messages sont donnés directement au r
 
 import json
 import random
+from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -17,7 +18,8 @@ from parking.exceptions import BrokerIndisponibleException
 from parking.management.commands.simuler_capteurs import Command as Programme
 from parking.models import Niveau, Noeud, Parking, Place
 from parking.mqtt import topics
-from parking.mqtt.recepteur import RecepteurMqtt, cle_statut
+from parking.mqtt.recepteur import RecepteurMqtt
+from parking.services import statut_simulateur
 from parking.services.occupation import OccupationService
 from parking.simulateur import SimulateurCapteurs
 
@@ -207,6 +209,90 @@ class Critere3EtatDesPlacesTest(TestCase):
         self.assertEqual(Programme._etats_initiaux(self.parking), simulateur._etats)
 
 
+    def test_changer_etat_garde_les_stationnements_coherents(self):
+        for etat in (OCCUPEE, LIBRE, 'INCONNU'):
+            call_command('changer_etat', 'A01', etat, stdout=StringIO())
+            self.place.refresh_from_db()
+            self.assertEqual(self.place.etat, etat)
+            sejour = self.place.stationnements.get()  # jamais de second séjour
+            self.assertEqual(sejour.fin is None, etat == OCCUPEE)
+
+    def test_cache_verrouille_n_arrete_pas_le_recepteur(self):
+        """Sous Windows, un fichier de cache lu par le site ne peut pas être remplacé."""
+        with (
+            patch.object(statut_simulateur, 'cache') as verrouille,
+            patch.object(statut_simulateur, 'sleep'),
+            self.assertLogs('parking', 'WARNING'),
+        ):
+            verrouille.set.side_effect = verrouille.get.side_effect = PermissionError
+            self.recepteur.recevoir(topics.statut(self.parking.code), b'{"en_marche": true}')
+            self.assertIsNone(statut_simulateur.lire(self.parking.code))
+
+    def test_place_supprimee_pendant_le_traitement(self):
+        with (
+            patch.object(OccupationService, 'traiter', side_effect=Place.DoesNotExist),
+            self.assertLogs('parking', 'WARNING'),
+        ):
+            self.envoyer(OCCUPEE)
+
+
+class SuiviDuPlanTest(TestCase):
+    """Le simulateur suit le plan actif, sans qu'il faille le relancer après un import."""
+
+    def setUp(self):
+        self.publies = []
+        self.programme = Programme()
+        self.programme.publieur = self
+
+    def publier(self, topic, message):
+        self.publies.append((topic, message['etat']))
+
+    def suivre(self):
+        with self.assertLogs('parking'):
+            self.programme.suivre_plan_actif()
+
+    def test_attend_un_plan_puis_le_simule(self):
+        with self.assertNoLogs('parking'):
+            self.programme.suivre_plan_actif()
+        self.assertIsNone(self.programme.simulateur)
+        _, niveau = creer_parking()
+        creer_place(niveau, 'A01')
+        self.suivre()
+        self.assertEqual(self.publies, [(topics.etat('TEST', 'A01'), LIBRE)])
+
+    def test_change_de_plan(self):
+        ancien, niveau = creer_parking()
+        creer_place(niveau, 'A01')
+        self.suivre()
+        premier = self.programme.simulateur
+        premier.demarrer(60, 0)
+        with self.assertNoLogs('parking'):
+            self.programme.suivre_plan_actif()  # même plan : la simulation continue
+        self.assertIs(self.programme.simulateur, premier)
+
+        ancien.actif = False
+        ancien.save()
+        nouveau = Parking.objects.create(code='NEUF', nom='Neuf', actif=True)
+        creer_place(Niveau.objects.create(parking=nouveau, numero=0, libelle='RDC'), 'B01')
+        self.publies.clear()
+        self.suivre()
+        self.assertEqual(self.publies, [(topics.etat('NEUF', 'B01'), LIBRE)])
+        self.assertFalse(self.programme.simulateur.en_marche)
+
+    def test_seules_les_commandes_du_plan_actif_sont_executees(self):
+        _, niveau = creer_parking()
+        creer_place(niveau, 'A01')
+        self.suivre()
+        demarrer = b'{"action": "DEMARRER", "debit_arrivees": 1, "debit_departs": 1}'
+        self.programme.commandes.put((topics.commande('ANCIEN'), demarrer))
+        self.assertFalse(self.programme.executer_commandes())
+        self.assertFalse(self.programme.simulateur.en_marche)
+        self.programme.commandes.put((topics.commande('TEST'), demarrer))
+        with self.assertLogs('parking'):
+            self.assertTrue(self.programme.executer_commandes())
+        self.assertTrue(self.programme.simulateur.en_marche)
+
+
 @override_settings(CACHES=CACHE_TEST)
 class ConsoleTest(TestCase):
     """Écran E5 : accès, commandes et messages."""
@@ -219,8 +305,8 @@ class ConsoleTest(TestCase):
         self.client.force_login(self.admin)
 
     def mettre_en_ligne(self):
-        cache.set(
-            cle_statut(self.parking.code), {'en_marche': False, 'nb_arrivees': 0, 'nb_departs': 0}
+        statut_simulateur.enregistrer(
+            self.parking.code, {'en_marche': False, 'nb_arrivees': 0, 'nb_departs': 0}
         )
 
     def commander(self, **donnees):

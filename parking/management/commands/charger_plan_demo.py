@@ -1,4 +1,4 @@
-"""Plan de démonstration, en attendant l'import JSON (US1)."""
+"""Plan de démonstration, prêt à l'emploi sans fichier à importer."""
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone

@@ -25,6 +25,11 @@ class Parking(models.Model):
     def __str__(self):
         return self.nom
 
+    @classmethod
+    def en_service(cls):
+        """Le parking actif (un seul possible), ou None si aucun plan n'est importé."""
+        return cls.objects.filter(actif=True).first()
+
 
 class Niveau(models.Model):
     parking = models.ForeignKey(Parking, on_delete=models.CASCADE, related_name='niveaux')
@@ -105,6 +110,7 @@ class Place(models.Model):
 
     # Affichage seulement : en base, « hors service » est un indicateur séparé.
     HORS_SERVICE = 'HORS_SERVICE'
+    LIBELLES = {**dict(Etat.choices), HORS_SERVICE: 'Hors service'}
 
     noeud = models.OneToOneField(
         Noeud, on_delete=models.CASCADE, primary_key=True, related_name='place'

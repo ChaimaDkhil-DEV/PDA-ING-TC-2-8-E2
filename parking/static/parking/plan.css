@@ -8,7 +8,7 @@
 body { margin: 0; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--encre); background: var(--fond); }
 
 header { background: var(--bleu); color: #fff; border-bottom: 3px solid var(--or); }
-.bandeau { display: flex; align-items: center; gap: .75rem; max-width: 1000px; margin: 0 auto; padding: .7rem 1rem; }
+.bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; max-width: 1000px; margin: 0 auto; padding: .7rem 1rem; }
 h1 { margin: 0; flex: 1; font-size: 1.2rem; font-weight: 650; line-height: 1.2; }
 .direct { display: flex; align-items: center; gap: .45rem; font-size: .9rem; white-space: nowrap; }
 .direct::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: #4ade80; animation: battement 2s infinite; }

@@ -4,11 +4,11 @@ import json
 import logging
 
 from django.conf import settings
-from django.core.cache import cache
 from django.db import DatabaseError
 
 from parking.exceptions import MessageInvalideException
 from parking.models import Place
+from parking.services import statut_simulateur
 from parking.services.occupation import OccupationService
 
 from . import topics
@@ -17,10 +17,6 @@ from .source import SourceCapteurs
 
 journal = logging.getLogger('parking')
 ETATS_CAPTEUR = (Place.Etat.LIBRE.value, Place.Etat.OCCUPEE.value)
-
-
-def cle_statut(code_parking):
-    return f'statut-simulateur-{code_parking}'
 
 
 class RecepteurMqtt(SourceCapteurs):
@@ -56,13 +52,15 @@ class RecepteurMqtt(SourceCapteurs):
             message = self._lire_json(contenu)
             code_parking = topics.lire_statut(topic)
             if code_parking is not None:
-                cache.set(cle_statut(code_parking), message, settings.DUREE_STATUT)
+                statut_simulateur.enregistrer(code_parking, message)
                 return
             place = self._controler(topic, message)
             if self._service.traiter(place, message['etat']):
                 journal.info('Place %s : %s', place, message['etat'])
         except MessageInvalideException as erreur:
             journal.warning('Message ignoré (%s) : %s', topic, erreur)
+        except Place.DoesNotExist:
+            journal.warning('Message ignoré (%s) : place supprimée entre-temps', topic)
         except DatabaseError as erreur:
             # L'état sera renvoyé au prochain signe de vie du capteur.
             journal.error('Base de données indisponible : %s', erreur)

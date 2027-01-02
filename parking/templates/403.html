@@ -1,0 +1,7 @@
+{% extends 'parking/formulaire.html' %}
+{% block titre %}Accès refusé{% endblock %}
+{% block contenu %}
+    <h2>Accès refusé</h2>
+    <div class="message error">{{ exception|default:"Vous n'avez pas accès à cette page." }}</div>
+    <p>Déconnectez-vous pour utiliser un autre compte.</p>
+{% endblock %}

@@ -1,10 +1,11 @@
-"""Change l'état de places à la main, en attendant le simulateur MQTT (US2)."""
+"""Change l'état de places à la main, sans broker MQTT ni simulateur."""
 import random
 import time
 
 from django.core.management.base import BaseCommand, CommandError
 
 from parking.models import Place
+from parking.services.occupation import OccupationService
 
 
 class Command(BaseCommand):
@@ -43,5 +44,8 @@ class Command(BaseCommand):
         self.changer(place, Place.Etat.OCCUPEE if libre else Place.Etat.LIBRE)
 
     def changer(self, place, etat):
-        place.changer_etat(etat)
+        if etat == Place.Etat.INCONNU:
+            place.changer_etat(etat)  # le séjour en cours, s'il existe, est conservé
+        else:
+            OccupationService().traiter(place, etat)
         self.stdout.write(f'Place {place} : {place.get_etat_display()}')

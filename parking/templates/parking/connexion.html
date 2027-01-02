@@ -1,0 +1,21 @@
+{% extends 'parking/formulaire.html' %}
+{% block titre %}Connexion{% endblock %}
+{% block contenu %}
+    <h2>Connexion</h2>
+
+    <p>Réservée au gestionnaire et à l'administrateur. Le plan se consulte sans compte.</p>
+
+    {% for erreur in form.non_field_errors %}
+        <div class="message error" role="alert">{{ erreur }}</div>
+    {% endfor %}
+
+    <form method="post" class="principal">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label>Identifiant {{ form.username }}</label>
+        {{ form.username.errors }}
+        <label>Mot de passe {{ form.password }}</label>
+        {{ form.password.errors }}
+        <button type="submit">Se connecter</button>
+    </form>
+{% endblock %}

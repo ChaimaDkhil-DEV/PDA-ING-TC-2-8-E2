@@ -4,11 +4,11 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
+from .acces import gestionnaire_requis
 from .services.import_plan import importer_fichier_json
-from .views_simulateur import administrateur_requis
 
 
-@administrateur_requis  # en attendant le rôle « gestionnaire » (US7)
+@gestionnaire_requis
 @require_http_methods(['GET', 'POST'])
 def importer_plan_view(request):
     if request.method == 'POST':

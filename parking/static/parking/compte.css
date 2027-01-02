@@ -1,0 +1,5 @@
+/* Liens de navigation de _compte.html, placés dans l'en-tête de chaque écran. */
+.compte { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; font-size: .95rem; }
+.compte a, .compte .lien { color: inherit; text-decoration: underline; }
+.compte form { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.compte .lien { width: auto; margin: 0; padding: .2rem; border: 0; background: none; font: inherit; cursor: pointer; }
